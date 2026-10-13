@@ -66,9 +66,10 @@ for i, tab in enumerate(tabs):
         )
 # 
         st.markdown(f"### 📊 Rezultati za zbijenost {dens}")
-        st.write(f"**Masa MsK (g):** {MsK:.2f}")
-        st.write(f"**Masa MsS (g):** {MsS:.2f}")
-        st.write(f"**Masa MsK + MsS (g):** {MsMx:.2f}")
+        st.write(f"**Masa kaolina MsK (g):** {MsK:.2f}")
+        st.write(f"**Masa pijeska MsS (g):** {MsS:.2f}")
+        st.write(f"**Masa mješavineMsK + MsS (g):** {MsMx:.2f}")
+        st.write(f"**Masa vode (g):** {MsMx*(moisture/100):.2f}")
         st.write(f"**Masa vlažnog uzorka (g):** {MsMx*(1+moisture/100):.2f}")
         st.write(f"**Zasićena masa (g):** {Msat:.2f}")
 
