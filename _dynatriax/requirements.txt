@@ -1,3 +1,4 @@
-streamlit>=1.50
+# Streamlit 1.67 i noviji ne rade u preglednicima za Windows 7 (Firefox 115, Chrome 109)
+streamlit==1.66.1
 pandas>=2.0
 pymupdf>=1.24

@@ -9,6 +9,9 @@ Format: `glavna.manja.zakrpa`
 
 ---
 
+## 0.3.1 (2026-12-17)
+- Streamlit zaključan na 1.66.1: novije verzije ne rade u preglednicima za Windows 7
+
 ## 0.3.0 (2026-12-15)
 - Slike uz korake, desno od popisa radnji (`slike.py`)
 - Sheme: položaji ventila 0-1-1 i 1-0-1, smjer perkolacije CO2 i vode, slojevi podsabijanja

@@ -21,7 +21,7 @@ import streamlit as st
 
 import slike
 
-VERZIJA = "0.3.0"
+VERZIJA = "0.3.1"
 MAPA = Path(__file__).resolve().parent / "logs"
 ZONA = ZoneInfo("Europe/Zagreb")
 
