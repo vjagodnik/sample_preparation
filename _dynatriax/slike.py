@@ -1,7 +1,8 @@
 """Slike uz korake za dynatriax.py.
 
 Tri izvora, ovim redom:
-1. Vlastite fotografije: slike/<broj koraka>.jpg (ili .png), npr. slike/13.jpg, slike/13_2.jpg, slike/30b-i.jpg
+1. Vlastite fotografije: slike/<ključ koraka>.jpg (ili .png), npr. slike/aktuator.jpg, slike/aktuator_2.jpg.
+   Ključ piše na dnu svakog koraka u programu.
 2. Sheme nacrtane u ovoj datoteci
 3. Isječci iz hardverskog priručnika, izravno iz prirucnik/hardware.pdf.
    Priručnik je zaštićen (Controls), pa je mapa prirucnik/ u .gitignore i ne ide na GitHub.
@@ -38,20 +39,22 @@ CEL = ("Triaksijalna ćelija (Fig. 3-4): 3a donji dio, 3b gornji dio", "Triaxial
 
 # ključ koraka -> [(isječak, (hr, en))]
 PRIRUCNIK = {
-    "1": [("cdc", ("CDC modul (Fig. 3-9)", "CDC module (Fig. 3-9)"))],
-    "4": [("receiver", CP)], "5a": [("receiver", CP)],
-    "6": [("receiver", BP)], "7a": [("receiver", BP)],
-    "8": [("celija", CEL)], "9": [("celija", CEL)], "24": [("celija", CEL)],
-    "12": [("pwp", PWP), ("baza", BAZA)],
-    "13": [("solenoid", ("Spajanje solenoidnog ventila (Fig. 3-20)", "Connecting the solenoid valve (Fig. 3-20)")),
+    "racunalo": [("cdc", ("CDC modul (Fig. 3-9)", "CDC module (Fig. 3-9)"))],
+    "cp_odspoji": [("receiver", CP)], "cp_vrati": [("receiver", CP)],
+    "bp_odspoji": [("receiver", BP)], "bp_vrati": [("receiver", BP)],
+    "celija_stol": [("celija", CEL)], "celija_skini": [("celija", CEL)], "celija_vrh": [("celija", CEL)], "celija_okvir": [("celija", CEL)],
+    "pwp_postavi": [("pwp", PWP), ("baza", BAZA)],
+    "pwp_priprema": [("solenoid", ("Spajanje solenoidnog ventila (Fig. 3-20)", "Connecting the solenoid valve (Fig. 3-20)")),
            ("panel", PANEL)],
-    "14": [("baza", BAZA)],
-    "15": [("pwp", PWP)], "16": [("pwp", PWP)], "18": [("pwp", PWP)],
-    "24a": [("loadcell", ("Load cell (Fig. 3-3)", "Load cell (Fig. 3-3)"))],
-    "25": [("ram", ("Spoj klipa i load cella (Fig. 3-18)", "Ram connection to the load cell (Fig. 3-18)"))],
-    "26z": [("panel", PANEL)], "29": [("panel", PANEL)],
-    "28": [("baza", BAZA)], "29a": [("baza", BAZA)], "30x": [("baza", BAZA)], "31a": [("baza", BAZA)],
-    "30c": [("baza", BAZA)], "30w": [("baza", BAZA)],
+    "ispiranje": [("baza", BAZA)],
+    "pwp_vijak": [("pwp", PWP)], "pwp_punjenje": [("pwp", PWP)], "pwp_zatvori": [("pwp", PWP)],
+    "loadcell_nula": [("loadcell", ("Load cell (Fig. 3-3)", "Load cell (Fig. 3-3)"))],
+    "klip_gore": [("loadcell", ("Load cell (Fig. 3-3)", "Load cell (Fig. 3-3)"))],
+    "klip_dolje": [("loadcell", ("Load cell (Fig. 3-3)", "Load cell (Fig. 3-3)"))],
+    "aktuator": [("ram", ("Spoj klipa i load cella (Fig. 3-18)", "Ram connection to the load cell (Fig. 3-18)"))],
+    "punjenje": [("panel", PANEL)], "ventili_101": [("panel", PANEL)],
+    "cp_ventil_zatvori": [("baza", BAZA)], "cp_podigni": [("baza", BAZA)], "cp_spusti": [("baza", BAZA)], "cp_ventil_otvori": [("baza", BAZA)],
+    "co2": [("baza", BAZA)], "voda": [("baza", BAZA)],
 }
 
 PLAVA, SIVA, CRNA = "#1f6fb2", "#c3c8cd", "#22282e"
@@ -128,13 +131,13 @@ def slojevi_svg(popis, H, ugradeno, jezik):
 
 DESNO = ("Desna strana panela (BP)", "Right-hand side of the panel (BP)")
 SHEME = {
-    "13": lambda j: ventili((0, 1, 1), j, DESNO),
-    "26z": lambda j: ventili((0, 1, 1), j),
-    "29": lambda j: ventili((1, 0, 1), j),
-    "30c": lambda j: perkolacija("co2", j),
-    "30w": lambda j: perkolacija("voda", j),
+    "pwp_priprema": lambda j: ventili((0, 1, 1), j, DESNO),
+    "punjenje": lambda j: ventili((0, 1, 1), j),
+    "ventili_101": lambda j: ventili((1, 0, 1), j),
+    "co2": lambda j: perkolacija("co2", j),
+    "voda": lambda j: perkolacija("voda", j),
 }
-ZAVRSNA = {"30w": lambda j: ventili((1, 0, 1), j, DESNO)}
+ZAVRSNA = {"voda": lambda j: ventili((1, 0, 1), j, DESNO)}
 
 
 @st.cache_data(show_spinner=False)
@@ -145,19 +148,19 @@ def isjecak(ime, vrijeme):
         return d[str_ - 1].get_pixmap(dpi=150, clip=pymupdf.Rect(okvir)).tobytes("png")
 
 
-def fotografije(broj):
+def fotografije(kljuc):
     if not FOTO.exists():
         return []
-    uz = re.compile(rf"{re.escape(broj)}(_\d+)?\.(jpe?g|png)", re.I)
+    uz = re.compile(rf"{re.escape(kljuc)}(_\d+)?\.(jpe?g|png)", re.I)
     return sorted(f for f in FOTO.iterdir() if uz.fullmatch(f.name))
 
 
-def ima(kljuc, broj):
-    return bool(fotografije(broj)) or kljuc in SHEME or (kljuc in PRIRUCNIK and PDF.exists())
+def ima(kljuc):
+    return bool(fotografije(kljuc)) or kljuc in SHEME or (kljuc in PRIRUCNIK and PDF.exists())
 
 
-def prikazi(kljuc, broj, jezik):
-    for f in fotografije(broj):
+def prikazi(kljuc, jezik):
+    for f in fotografije(kljuc):
         st.image(str(f), width="stretch")
     if kljuc in SHEME:
         st.image(SHEME[kljuc](jezik), width="stretch")

@@ -2,8 +2,9 @@
 
 Pokretanje:  streamlit run dynatriax.py
 
-Koraci prate dokument "Start the PC" (brojevi koraka su isti kao u dokumentu,
-naknadno dodani koraci imaju slovo, npr. 5a).
+Koraci prate dokument "Start the PC", dopunjen ispravkama.
+Koraci se numeriraju redom (1, 2, 3 ...) prema odabranom materijalu i metodi.
+Interni ključ koraka (npr. "aktuator") ne mijenja se i koristi se za fotografije: slike/aktuator.jpg.
 Tekst i redoslijed koraka mijenjaju se samo u popisu KORACI.
 Slike uz korake su u slike.py (tamo piše i kako dodati vlastite fotografije).
 Zapisnik se sprema u mapu logs/ pokraj programa, u datoteku <naziv>.txt.
@@ -21,7 +22,7 @@ import streamlit as st
 
 import slike
 
-VERZIJA = "0.3.1"
+VERZIJA = "0.5.0"
 MAPA = Path(__file__).resolve().parent / "logs"
 ZONA = ZoneInfo("Europe/Zagreb")
 
@@ -56,77 +57,81 @@ def pluvijacija(v):
     return pijesak(v) and v.get("metoda") in ("suha", "mokra")
 
 
-def korak(k, faza, broj, hr, en, stavke=(), vrsta="popis", uvjet=None):
-    return dict(k=k, faza=faza, broj=broj, naslov=(hr, en), stavke=list(stavke),
+def korak(k, faza, hr, en, stavke=(), vrsta="popis", uvjet=None):
+    # podkoraci se označavaju redom a, b, c ...
+    stavke = [(chr(97 + i),) + tuple(x[1:]) for i, x in enumerate(stavke)]
+    return dict(k=k, faza=faza, naslov=(hr, en), stavke=stavke,
                 vrsta=vrsta, uvjet=uvjet or (lambda v: True))
 
 
-def jedan(k, faza, broj, hr, en, uvjet=None):
+def jedan(k, faza, hr, en, uvjet=None):
     """Korak s jednom radnjom: potvrđuje se izravno gumbom za dalje."""
-    return korak(k, faza, broj, hr, en, [("", hr, en)], "jedan", uvjet)
+    k = korak(k, faza, hr, en, [("", hr, en)], "jedan", uvjet)
+    k["stavke"] = [("", hr, en)]
+    return k
 
 
 KORACI = [
-    korak("1", "A", "1", "Pokreni računalo i CDC modul", "Start the PC and the CDC module", [
+    korak("racunalo", "A", "Pokreni računalo i CDC modul", "Start the PC and the CDC module", [
         ("a", "Pokreni računalo", "Start the PC"),
         ("b", "Uključi CDC modul (prekidač iza uređaja)", "Start the CDC module (switch behind the machine)"),
         ("c", "Pričekaj najmanje 1 minutu", "Wait for at least 1 minute", 60),
     ]),
-    jedan("2", "A", "2", "Otvori Dynatriax softver", "Open the Dynatriax software"),
-    jedan("3", "A", "3", "Klikni na Real-time display", "Click on Real-time display"),
-    jedan("4", "A", "4", "Odspoji vod koji ide na CP senzor na malom kompresoru",
+    jedan("softver", "A", "Otvori Dynatriax softver", "Open the Dynatriax software"),
+    jedan("realtime", "A", "Klikni na Real-time display", "Click on Real-time display"),
+    jedan("cp_odspoji", "A", "Odspoji vod koji ide na CP senzor na malom kompresoru",
           "Unplug the line going to the CP transducer on the small compressor"),
-    jedan("5", "A", "5", "Nuliraj CP senzor", "Zero the CP transducer"),
-    jedan("5a", "A", "5a", "Vrati CP vod na senzor na malom kompresoru",
+    jedan("cp_nula", "A", "Nuliraj CP senzor", "Zero the CP transducer"),
+    jedan("cp_vrati", "A", "Vrati CP vod na senzor na malom kompresoru",
           "Reconnect the CP line to the transducer on the small compressor"),
-    jedan("6", "A", "6", "Odspoji vod koji ide na BP senzor na malom kompresoru",
+    jedan("bp_odspoji", "A", "Odspoji vod koji ide na BP senzor na malom kompresoru",
           "Unplug the line going to the BP transducer on the small compressor"),
-    jedan("7", "A", "7", "Nuliraj BP senzor", "Zero the BP transducer"),
-    jedan("7a", "A", "7a", "Vrati BP vod na senzor na malom kompresoru",
+    jedan("bp_nula", "A", "Nuliraj BP senzor", "Zero the BP transducer"),
+    jedan("bp_vrati", "A", "Vrati BP vod na senzor na malom kompresoru",
           "Reconnect the BP line to the transducer on the small compressor"),
 
-    jedan("8", "B", "8", "Postavi triaksijalnu ćeliju na pomični stol", "Place the triaxial cell on the movable desk"),
-    jedan("9", "B", "9", "Skini gornji dio triaksijalne ćelije", "Remove the top part of the triaxial cell"),
-    korak("10", "B", "10", "Jesu li spojevi ćelije čisti?", "Are the cell connections clean?", [
+    jedan("celija_stol", "B", "Postavi triaksijalnu ćeliju na pomični stol", "Place the triaxial cell on the movable desk"),
+    jedan("celija_skini", "B", "Skini gornji dio triaksijalne ćelije", "Remove the top part of the triaxial cell"),
+    korak("spojevi", "B", "Jesu li spojevi ćelije čisti?", "Are the cell connections clean?", [
         ("a", "Očisti O-ringove", "Clean the O-rings"),
     ], "pitanje"),
-    korak("11", "B", "11", "Odgovaraju li donje postolje i gornja kapa ispitivanju?",
-          "Are the base pedestal and the top cap appropriate for the test?", [
+    korak("postolja", "B", "Odgovara li promjer donjeg i gornjeg postolja planiranom ispitivanju?",
+          "Does the diameter of the bottom and top pedestal match the planned test?", [
         ("a", "Zamijeni donje postolje", "Switch the base pedestal"),
         ("b", "Zamijeni gornju kapu", "Switch the top cap"),
     ], "pitanje"),
-    jedan("12", "B", "12", "Postavi PWP senzor na donji dio triaksijalne ćelije",
+    jedan("pwp_postavi", "B", "Postavi PWP senzor na donji dio triaksijalne ćelije",
           "Place the PWP transducer on the bottom part of the triaxial cell"),
-    korak("13", "B", "13", "Priprema za nuliranje PWP senzora", "Zero offset of the PWP transducer", [
-        ("a", "Spoji BP solenoidni ventil", "Connect the BP solenoid valve"),
+    korak("pwp_priprema", "B", "Priprema za nuliranje PWP senzora", "Zero offset of the PWP transducer", [
+        ("a", "Spoji liniju s BP solenoidnim ventilom", "Connect the line with the BP solenoid valve"),
         ("b", "Otvori Manual control u softveru", "Open Manual control in the software"),
-        ("c", "Zidni panel, desna strana: ventili u položaj **0 - 1 - 1**",
+        ("c", "U BP dijelu klikni na opciju Bypass", "In the BP part, click on the Bypass option"),
+        ("d", "Zidni panel, desna strana: ventili u položaj **0 - 1 - 1**",
          "Wall panel, right-hand side: valves to position **0 - 1 - 1**"),
-        ("d", "U BP dijelu klikni na opciju Bypass", "In the BP part, click on the Bypass option"),
         ("e", "Klikni na S2 da se uključi (zeleno svjetlo)", "Click on S2 to turn it on (green light)"),
     ]),
-    korak("14", "B", "14", "Ispiranje kroz donji porozni kamen", "Flushing through the bottom porous stone", [
+    korak("ispiranje", "B", "Ispiranje kroz donji porozni kamen", "Flushing through the bottom porous stone", [
         ("a", "Otvori prednji i stražnji ventil PWP senzora", "Open the front and back valves of the PWP transducer"),
         ("b", "Voda izlazi kroz donji porozni kamen", "Water comes out through the bottom porous stone"),
         ("c", "Zatvori sve ventile", "Close all the valves"),
     ]),
-    jedan("15", "B", "15", "Otvori vijak na vrhu PWP senzora", "Open the screw on the top of the PWP transducer"),
-    korak("16", "B", "16", "Punjenje PWP senzora", "Filling the PWP transducer", [
+    jedan("pwp_vijak", "B", "Otvori vijak na vrhu PWP senzora", "Open the screw on the top of the PWP transducer"),
+    korak("pwp_punjenje", "B", "Punjenje PWP senzora", "Filling the PWP transducer", [
         ("a", "Otvori ventil bliži BP solenoidu i napuni PWP senzor",
          "Open the valve closer to the BP solenoid to fill the PWP transducer"),
         ("b", "Kada je senzor pun, zatvori ventil", "When filled, close the valve"),
         ("c", "Zatvori S2 u Manual control", "Close S2 in Manual control"),
     ]),
-    jedan("17", "B", "17", "Nuliraj PWP senzor", "Zero the PWP transducer"),
-    korak("18", "B", "18", "Zatvaranje PWP senzora", "Closing the PWP transducer", [
+    jedan("pwp_nula", "B", "Nuliraj PWP senzor", "Zero the PWP transducer"),
+    korak("pwp_zatvori", "B", "Zatvaranje PWP senzora", "Closing the PWP transducer", [
         ("a", "Vrati gornji vijak na PWP senzor", "Return the top screw on the PWP transducer"),
         ("b", "Pritom polako otvaraj ventil bliži triaksijalnoj ćeliji, da se na senzoru ne stvori prevelik tlak",
          "Meanwhile slowly open the valve closer to the triaxial cell, so as not to build up too much pressure on the transducer"),
     ]),
 
-    jedan("19", "C", "19", "Postavi filtar papir na porozni kamen", "Place the filter paper on the porous stone"),
-    korak("20", "C", "20", "Koju vrstu uzorka pripremaš?", "What type of sample are you preparing?", vrsta="materijal"),
-    korak("20a", "C", "20a", "Ugradnja uzorka gline", "Placing the clay sample", [
+    jedan("filtar_donji", "C", "Postavi filtar papir na porozni kamen", "Place the filter paper on the porous stone"),
+    korak("materijal", "C", "Koju vrstu uzorka pripremaš?", "What type of sample are you preparing?", vrsta="materijal"),
+    korak("glina_ugradnja", "C", "Ugradnja uzorka gline", "Placing the clay sample", [
         ("i", "Izreži uzorak rezačem", "Cut the sample with the cutter"),
         ("ii", "Postavi lateks membranu u vakuumski kalup", "Place the latex membrane into the vacuum mould"),
         ("iii", "Postavi uzorak gline na filtar na postolju ćelije",
@@ -135,53 +140,65 @@ KORACI = [
         ("v", "Navuci membranu raširenu vakuumom preko uzorka i otpusti vakuum",
          "Place the suctioned latex membrane over the clay sample and release the vacuum"),
     ], uvjet=glina),
-    korak("20b", "C", "20b", "Membrana i dvodijelni kalup", "Membrane and split mould", [
+    korak("membrana_kalup", "C", "Membrana i dvodijelni kalup", "Membrane and split mould", [
         ("i", "Postavi lateks membranu", "Place the latex membrane"),
         ("ii", "Postavi dvodijelni kalup", "Place the split mould"),
         ("iii", "Provjeri da membrana ne može ući u vakuumske vodove",
          "Make sure the membrane cannot penetrate into the vacuum lines"),
     ], uvjet=pijesak),
-    korak("20b4", "C", "20b-iv", "Metoda pripreme uzorka", "Sample preparation method", vrsta="metoda", uvjet=pijesak),
-    korak("20pl", "C", "20b-iv", "Pluvijacija", "Pluviation", [
+    korak("metoda", "C", "Metoda pripreme uzorka", "Sample preparation method", vrsta="metoda", uvjet=pijesak),
+    korak("pluvijacija", "C", "Pluvijacija", "Pluviation", [
         ("a", "Uzorak je pripremljen", "The sample is prepared"),
     ], "u_izradi", pluvijacija),
-    korak("20m", "C", "20b-iv-3", "Podsabijanje: proračun", "Undercompaction: calculation",
+    korak("proracun", "C", "Podsabijanje: proračun", "Undercompaction: calculation",
           vrsta="proracun", uvjet=podsabijanje),
-    korak("20s", "C", "20b-iv-3", "Podsabijanje: ugradnja slojeva", "Undercompaction: placing the layers",
+    korak("slojevi", "C", "Podsabijanje: ugradnja slojeva", "Undercompaction: placing the layers",
           vrsta="slojevi", uvjet=podsabijanje),
-    jedan("21", "C", "21", "Postavi gornji filtar papir", "Place the top filter paper"),
-    jedan("22", "C", "22", "Postavi gornju kapu", "Place the top cap"),
-    korak("23", "C", "23b", "Skidanje kalupa", "Removing the mould", [
+    jedan("filtar_gornji", "C", "Postavi gornji filtar papir", "Place the top filter paper"),
+    jedan("kapa", "C", "Postavi gornju kapu", "Place the top cap"),
+    korak("kalup_skini", "C", "Skidanje kalupa", "Removing the mould", [
         ("i", "Podesi drenažnu cijev od gornje kape do triaksijalne ćelije",
          "Adjust the drainage tube from the top cap to the triaxial cell"),
         ("ii", "Postavi vakuumski rukavac na gornju kapu", "Place the vacuum sleeve on the top cap"),
         ("iii", "Pažljivo skini dvodijelni kalup", "Carefully remove the split mould"),
     ], uvjet=pijesak),
 
-    jedan("24", "D", "24", "Pažljivo postavi gornji dio ćelije", "Carefully place the top part of the cell"),
-    korak("24a", "D", "24a", "Nuliranje load cella", "Zeroing the load cell", [
-        ("a", "Podigni load cell da ne dodiruje uzorak i učvrsti ga nosačem za blokadu klipa",
-         "Hold the load cell up so it is not in contact with the specimen and lock it with the piston locking bracket"),
-        ("b", "U Real-time display nuliraj load cell", "Zero the load cell in Real-time display"),
-        ("c", "Otpusti nosač za blokadu klipa", "Unlock the piston locking bracket"),
+    jedan("klip_gore", "D", "Postavi klip mjerne ćelije u najviši položaj i učvrsti ga vijkom za blokadu",
+          "Move the load cell piston to its highest position and secure it with the locking screw"),
+    jedan("celija_vrh", "D", "Pažljivo postavi gornji dio ćelije na donji dio",
+          "Carefully place the top part of the cell onto the bottom part"),
+    jedan("klip_dolje", "D", "Pažljivo spusti klip s mjernom ćelijom u kontakt s uzorkom",
+          "Carefully lower the piston with the load cell into contact with the sample"),
+    jedan("loadcell_nula", "D", "U Real-time display nuliraj load cell", "Zero the load cell in Real-time display"),
+    jedan("blokada_otpusti", "D", "Otpusti nosač za blokadu klipa", "Unlock the piston locking bracket"),
+    jedan("celija_okvir", "D", "Postavi troosnu ćeliju na okvir", "Place the triaxial cell on the loading frame"),
+    korak("punjenje", "D", "Punjenje triaksijalne ćelije", "Filling the triaxial cell", [
+        ("a", "Napuni ćeliju vodom iz vodovoda, što više", "Fill the cell with tap water, as much as possible"),
+        ("b", "Spoji vod vode iz spremnika", "Connect the water line from the tank"),
+        ("c", "Otvori odzračni ventil na vrhu ćelije", "Open the bleed valve on the top of the cell"),
+        ("d", "Ventili u položaj **0 - 1 - 1**", "Switch the valves to position **0 - 1 - 1**"),
+        ("e", "Napuni ćeliju do vrha", "Fill the triaxial cell to the top"),
+        ("f", "Zatvori odzračni ventil na vrhu ćelije", "Close the bleed valve on the top of the cell"),
     ]),
-    jedan("25", "D", "25", "Pažljivo spoji klip za opterećenje s uzorkom", "Carefully connect the load piston to the sample"),
-    korak("26z", "D", "26-27", "Punjenje triaksijalne ćelije", "Filling the triaxial cell", [
-        ("a", "Spoji vod vode iz spremnika", "Connect the water line from the tank"),
-        ("b", "Otvori odzračni ventil na vrhu ćelije", "Open the bleed valve on the top of the cell"),
-        ("c", "Ventili u položaj **0 - 1 - 1**", "Switch the valves to position **0 - 1 - 1**"),
-        ("d", "Napuni ćeliju do vrha", "Fill the triaxial cell to the top"),
-        ("e", "Zatvori odzračni ventil na vrhu ćelije", "Close the bleed valve on the top of the cell"),
+    jedan("cp_ventil_zatvori", "D", "Zatvori CP ventil na triaksijalnoj ćeliji", "Close the CP valve on the triaxial cell"),
+    jedan("ventili_101", "D", "Ventili na zidnom panelu u položaj 1 - 0 - 1", "Valves on the wall panel to position 1 - 0 - 1"),
+    korak("aktuator", "D", "Spajanje aktuatora i klipa", "Connecting the actuator and the piston", [
+        ("a", "Fiksiraj bazu troosne ćelije za okvir", "Fix the base of the triaxial cell to the frame"),
+        ("b", "Spusti aktuator do željene visine (ovisi o promjeru uzorka)",
+         "Lower the actuator to the required height (depends on the sample diameter)"),
+        ("c", "Tipkama na okviru dovedi aktuator i klip u spoj",
+         "Bring the actuator and the piston together using the buttons on the frame"),
+        ("d", "Spoji klip i aktuator vijkom. **Pazi na torziju!**",
+         "Connect the piston and the actuator with the screw. **Watch out for torsion!**"),
     ]),
-    jedan("28", "D", "28", "Zatvori CP ventil na triaksijalnoj ćeliji", "Close the CP valve on the triaxial cell"),
-    jedan("29", "D", "29", "Ventili na zidnom panelu u položaj 1 - 0 - 1", "Valves on the wall panel to position 1 - 0 - 1"),
-    korak("29a", "D", "29a", "Podizanje CP", "Raising the CP", [
-        ("a", "Otvori CP ventil na triaksijalnoj ćeliji", "Open the CP valve on the triaxial cell"),
-        ("b", "U Manual control podigni CP na **20 kPa**", "In Manual control, raise the CP to **20 kPa**"),
+    korak("cp_podigni", "D", "Podizanje CP", "Raising the CP", [
+        ("a", "U Manual control podigni CP na **15 kPa**", "In Manual control, raise the CP to **15 kPa**"),
+        ("b", "Otvori CP ventil na triaksijalnoj ćeliji", "Open the CP valve on the triaxial cell"),
+        ("c", "U Manual control podigni CP na **20 kPa**", "In Manual control, raise the CP to **20 kPa**"),
     ], uvjet=pijesak),
 
-    korak("30a", "E", "30a", "Perkolacija: glina", "Percolation: clay", vrsta="prazno", uvjet=glina),
-    korak("30c", "E", "30b-i", "Perkolacija CO2", "CO2 percolation", [
+    korak("perkolacija_glina", "E", "Perkolacija: glina", "Percolation: clay", vrsta="prazno", uvjet=glina),
+    korak("co2", "E", "Perkolacija CO2", "CO2 percolation", [
         ("1", "Spoji CO2 na stražnju stranu ćelije, na PWP vod", "Connect the CO2 to the back of the triaxial cell, on the PWP line"),
         ("2", "Spoji cijev na BP vod", "Connect the tube to the BP line"),
         ("3", "Otvori bocu CO2", "Open the CO2 tank"),
@@ -193,7 +210,7 @@ KORACI = [
         ("8", "Zatvori ventil stražnjeg PWP voda", "Close the back PWP line valve"),
         ("9", "Zatvori BP vod", "Close the BP line"),
     ], uvjet=pijesak),
-    korak("30w", "E", "30b-ii", "Perkolacija vode", "Water percolation", [
+    korak("voda", "E", "Perkolacija vode", "Water percolation", [
         ("1", "Spoji BP vod sa solenoidom na stražnji PWP vod", "Connect the BP line with the solenoid to the back PWP line"),
         ("2", "Otvori Manual control", "Open Manual control"),
         ("3", "Otvori BP vod", "Open the BP line"),
@@ -210,18 +227,28 @@ KORACI = [
         ("13", "Zidni panel, desna strana: ventili u položaj **1 - 0 - 1**",
          "Wall panel, right-hand side: valves to position **1 - 0 - 1**"),
     ], uvjet=pijesak),
-    korak("30x", "F", "30c", "Spuštanje CP prije saturacije", "Lowering the CP before saturation", [
+    korak("cp_spusti", "F", "Spuštanje CP prije saturacije", "Lowering the CP before saturation", [
         ("a", "Zatvori CP ventil na triaksijalnoj ćeliji", "Close the CP valve on the triaxial cell"),
         ("b", "U Manual control spusti CP na **0 kPa**", "In Manual control, lower the CP to **0 kPa**"),
     ]),
-    korak("30y", "F", "30d", "Specimen Setup u Dynatriaxu", "Specimen Setup in Dynatriax", [
+    korak("new_test", "F", "Naziv pokusa i New test", "Test name and New test", [
+        ("a", "U glavnom izborniku upiši naziv pokusa u Test name", "In the Main panel, enter the test name in Test name"),
+        ("b", "Klikni New test", "Click New test"),
+    ], "naziv"),
+    korak("specimen_setup", "F", "Specimen Setup u Dynatriaxu", "Specimen Setup in Dynatriax", [
         ("a", "Otvori karticu Specimen Setup", "Open the Specimen Setup tab"),
         ("b", "Upiši Length, Diameter, Wet mass i Particle density",
          "Enter Length, Diameter, Wet mass and Particle density"),
     ], "setup"),
-    jedan("30z", "F", "30e", "Klikni na Start new test", "Click on Start new test"),
-    jedan("31", "F", "31", "Pokreni saturaciju", "Start the saturation"),
-    korak("31a", "F", "31a", "Otvaranje CP ventila", "Opening the CP valve", [
+    korak("saturacija", "F", "Pokretanje saturacije", "Starting the saturation", [
+        ("a", "Dodaj korak saturacije", "Add the saturation stage"),
+        ("b", "Klikni Start new test", "Click Start new test"),
+        ("c", "Klikni Start saturation", "Click Start saturation"),
+        ("d", "Upiši inkrement CP (preporuka **50 kPa** u **90 s**)",
+         "Enter the CP increment (recommended **50 kPa** over **90 s**)"),
+        ("e", "Klikni Cell pressure increment", "Click Cell pressure increment"),
+    ]),
+    korak("cp_ventil_otvori", "F", "Otvaranje CP ventila", "Opening the CP valve", [
         ("a", "Pričekaj da CP dosegne **20 kPa**", "Wait for the CP to reach **20 kPa**"),
         ("b", "Tek tada otvori CP ventil na triaksijalnoj ćeliji", "Only then open the CP valve on the triaxial cell"),
     ]),
@@ -273,6 +300,9 @@ TXT = {
     "sloj": ("Sloj", "Layer"), "Un": ("Podsabijanje (%)", "Undercompaction (%)"),
     "hn": ("Visina do vrha sloja (mm)", "Height to top of layer (mm)"),
     "iz_proracuna": ("Vrijednosti iz proračuna (ciljane)", "Values from the calculation (target)"),
+    "foto": ("Vlastita fotografija za ovaj korak", "Own photo for this step"),
+    "msat_dx": ("Potpuno saturiran uzorak (g)", "Fully saturated sample (g)"),
+    "naziv_dx": ("Naziv pokusa (isti kao naziv zapisnika)", "Test name (same as the log name)"),
     "vrijednost": ("Vrijednost", "Value"),
     "kraj": ("Priprema je završena", "Preparation completed"),
     "zapisnik": ("Zapisnik", "Log"), "preuzmi": ("Preuzmi .txt", "Download .txt"),
@@ -341,11 +371,13 @@ def cisto(s):
 
 def opis_stavke(i):
     if i.startswith("sloj."):
-        return f'20b-iv-3  {t("sloj")} {i[5:]}'
+        return f'{nb(PO_KLJUCU["slojevi"])}  {t("sloj")} {i[5:]}'
+    if i not in STAVKE:
+        return i
     k, s = STAVKE[i]
     if k["vrsta"] == "pitanje":
-        return f'{k["broj"]}  {s[1 + jez()]}'
-    oz = k["broj"] + (f"-{s[0]}" if s[0] else "")
+        return f'{nb(k)}  {s[1 + jez()]}'
+    oz = nb(k) + (f".{s[0]}" if s[0] else "")
     return f"{oz}  {cisto(s[1 + jez()])}"
 
 
@@ -362,7 +394,7 @@ def tekst_zapisnika():
         r.append(f'{t("materijal")}: {t(v["materijal"])}')
     if pijesak(v) and v.get("metoda"):
         r.append(f'{t("metoda")}: {t(v["metoda"])}')
-    if podsabijanje(v) and (p["korak"] in ("20s",) or gotov(PO_KLJUCU["20m"])) and valjano(v):
+    if podsabijanje(v) and (p["korak"] in ("slojevi",) or gotov(PO_KLJUCU["proracun"])) and valjano(v):
         r.append("")
         r += [f"{t(k)}: {v[k]}" for k in ("mjesavina", "D", "H", "ID", "w", "n", "U")]
         m = mase(v)
@@ -384,12 +416,14 @@ def tekst_zapisnika():
             x = f'{t("ponisteno")}: {opis_stavke(sto)}'
         elif vrsta == "vr":
             x = f"{t(sto)} = {prikazi_vrijednost(vrij)}"
+        elif vrsta in ("od", "pre") and sto not in PO_KLJUCU:
+            x = f"{sto} {vrij}"
         elif vrsta == "od":
             k = PO_KLJUCU[sto]
-            x = f'{k["broj"]}  {k["naslov"][jez()]} {t(vrij)}'
+            x = f'{nb(k)}  {k["naslov"][jez()]} {t(vrij)}'
         elif vrsta == "pre":
             k = PO_KLJUCU[sto]
-            x = f'{t("log_pre")}: {k["broj"]}  {k["naslov"][jez()]}' + (f" ({vrij})" if vrij else "")
+            x = f'{t("log_pre")}: {nb(k)}  {k["naslov"][jez()]}' + (f" ({vrij})" if vrij else "")
         elif vrsta == "t0":
             x = f'{opis_stavke(sto)}: {t("log_start")}'
         elif vrsta == "t1":
@@ -438,6 +472,12 @@ def aktivni():
     return [k for k in KORACI if k["uvjet"](P()["v"])]
 
 
+def nb(k):
+    """Broj koraka: redni broj među koracima koji vrijede za odabrani materijal i metodu."""
+    akt = aktivni()
+    return str(akt.index(k) + 1) if k in akt else "-"
+
+
 def stavka_gotova(i):
     return i in P()["ok"]
 
@@ -460,7 +500,7 @@ def gotov(k):
     if vr == "metoda":
         return bool(p["v"].get("metoda"))
     if vr == "proracun":
-        return valjano(p["v"]) and "20m" in p["potvrda"]
+        return valjano(p["v"]) and "proracun" in p["potvrda"]
     if vr == "slojevi":
         return valjano(p["v"]) and all(stavka_gotova(f"sloj.{i}") for i in range(1, int(p["v"]["n"]) + 1))
     if vr == "prazno":
@@ -530,7 +570,7 @@ def postavi(k, vr):
         dogadaj("vr", k, vr)
     if k in ZADANO:
         # Promjena proračuna poništava potvrdu i već ugrađene slojeve
-        P()["potvrda"].pop("20m", None)
+        P()["potvrda"].pop("proracun", None)
         for i in [i for i in P()["ok"] if i.startswith("sloj.")]:
             P()["ok"].pop(i)
             dogadaj("ne", i)
@@ -684,6 +724,7 @@ def vrijednosti_setup():
         ("Diameter (mm)", f'{v["D"]:.2f}'),
         ("Wet mass (g)", f'{mase(v)["mm"]:.2f}'),
         ("Particle density (Mg/m3)", f'{MATERIJALI[v["mjesavina"]]["Gs"]:.2f}'),
+        (t("msat_dx"), f'{mase(v)["msat"]:.2f}'),
     ], columns=["Dynatriax", t("vrijednost")]).set_index("Dynatriax"))
 
 
@@ -700,7 +741,7 @@ def ekran_slojevi():
 # EKRANI
 # ---------------------------------------------------------------------------
 def nova(naziv):
-    st.session_state.priprema = dict(naziv=naziv, pocetak=sada(), korak="1", ok={}, pre={}, potvrda={},
+    st.session_state.priprema = dict(naziv=naziv, pocetak=sada(), korak="racunalo", ok={}, pre={}, potvrda={},
                                      tajmer={}, prekid={}, v=dict(ZADANO), log=[], kraj=False)
     spremi()
 
@@ -764,24 +805,29 @@ def ekran_korak(k):
             while stavka_gotova(f"sloj.{ug + 1}"):
                 ug += 1
             st.image(slike.slojevi_svg(slojevi(v["H"], v["n"], v["U"]), v["H"], ug, jez()), width="stretch")
-    elif slike.ima(k["k"], k["broj"]):
+    elif slike.ima(k["k"]):
         lijevo, desno = st.columns([3, 2], gap="large")
         with desno:
-            slike.prikazi(k["k"], k["broj"], jez())
+            slike.prikazi(k["k"], jez())
     else:
         lijevo, _ = st.columns([3, 2], gap="large")
     with lijevo:
         sadrzaj_koraka(k)
+        st.caption(f'{t("foto")}: slike/{k["k"]}.jpg')
 
 
 def sadrzaj_koraka(k):
     p, kk = P(), k["k"]
     st.caption(FAZE[k["faza"]][jez()])
-    st.markdown(f'#### {t("korak")} {k["broj"]}')
+    st.markdown(f'#### {t("korak")} {nb(k)} / {len(aktivni())}')
     st.title(k["naslov"][jez()])
     moze = True
     vr = k["vrsta"]
     if vr == "popis":
+        popis(k)
+    elif vr == "naziv":
+        st.caption(t("naziv_dx"))
+        st.code(p["naziv"], language=None)
         popis(k)
     elif vr == "setup":
         vrijednosti_setup()
@@ -826,7 +872,7 @@ def sadrzaj_koraka(k):
 def naziv_koraka(x):
     if x == "kraj":
         return t("zapisnik")
-    return f'{PO_KLJUCU[x]["broj"]}  {PO_KLJUCU[x]["naslov"][jez()]}'
+    return f'{nb(PO_KLJUCU[x])}  {PO_KLJUCU[x]["naslov"][jez()]}'
 
 
 def bocna():
@@ -849,7 +895,8 @@ def bocna():
         if p["korak"] not in dost:
             dost.append(p["korak"])
         st.session_state["skok"] = p["korak"]
-        st.selectbox(t("idi"), dost, key="skok", format_func=naziv_koraka,
+        oznake = {x: naziv_koraka(x) for x in dost}
+        st.selectbox(t("idi"), dost, key="skok", format_func=oznake.get,
                      on_change=lambda: idi(st.session_state["skok"]))
         with st.expander(t("zapisnik")):
             st.code(tekst_zapisnika().replace("\r\n", "\n"), language=None, height=300)
@@ -869,6 +916,8 @@ def main():
       [data-testid="stMain"] h1 {font-size:2rem; line-height:1.25}
       [data-testid="stMain"] .stButton button {min-height:3rem}
     </style>""", unsafe_allow_html=True)
+    if "priprema" in st.session_state and P()["korak"] not in PO_KLJUCU and P()["korak"] != "kraj":
+        P()["korak"] = dostupni()[-1]
     bocna()
     if "priprema" not in st.session_state:
         ekran_pocetak()

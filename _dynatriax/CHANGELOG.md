@@ -9,6 +9,23 @@ Format: `glavna.manja.zakrpa`
 
 ---
 
+## 0.5.0 (2026-12-21)
+- Koraci se numeriraju redom (1, 2, 3 ...) prema odabranom materijalu i metodi; podkoraci a, b, c ...
+- Na ekranu koraka piše "Korak N / ukupno"
+- Fotografije se imenuju po ključu koraka koji piše na dnu svakog koraka, npr. `slike/aktuator.jpg`
+- Pokretanje saturacije: dodan klik na Start saturation prije inkrementa CP
+
+## 0.4.0 (2026-12-21)
+- Korak 11: pitanje o promjeru donjeg i gornjeg postolja
+- Korak 13: spajanje linije s BP solenoidom; Bypass prije položaja ventila na panelu
+- Koraci 24 do 24d: klip u najviši položaj i blokada, gornji dio ćelije, spuštanje klipa na uzorak, nuliranje load cella, otpuštanje blokade
+- Korak 25: postavljanje ćelije na okvir (bivši korak 25 uključen u 24b)
+- Korak 26-27: prvo punjenje vodom iz vodovoda
+- Korak 29-1: fiksiranje baze, spuštanje aktuatora i spajanje s klipom vijkom
+- Korak 29a: CP na 15 kPa, otvaranje CP ventila, CP na 20 kPa
+- Korak 30d: naziv pokusa i New test; Specimen Setup je sada 30dx, uz masu potpuno saturiranog uzorka
+- Korak 30e: dodavanje saturacije, Start new test i inkrement CP (50 kPa u 90 s); bivši korak 31 uklonjen
+
 ## 0.3.1 (2026-12-17)
 - Streamlit zaključan na 1.66.1: novije verzije ne rade u preglednicima za Windows 7
 
